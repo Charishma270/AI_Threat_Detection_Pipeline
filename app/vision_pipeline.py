@@ -4,9 +4,9 @@ import pickle
 from ultralytics import YOLO
 
 # ================= CONFIG =================
-DET_MODEL_PATH = "C:\\Users\\chari\\OneDrive\\Projects\\ForestEye\\Python\\models\\yolov8n.pt"
-POSE_MODEL_PATH = "C:\\Users\\chari\\OneDrive\\Projects\\ForestEye\\Python\\models\\yolov8n-pose.pt"
-CLASSIFIER_PATH = "C:\\Users\\chari\\OneDrive\\Projects\\ForestEye\\Python\\models\\threat.pkl"
+DET_MODEL_PATH = "C:\\Users\\chari\\OneDrive\\Projects\\ForestEye\\Models\\yolov8n.pt"
+POSE_MODEL_PATH = "C:\\Users\\chari\\OneDrive\\Projects\\ForestEye\\Models\\yolov8n-pose.pt"
+CLASSIFIER_PATH = "C:\\Users\\chari\\OneDrive\\Projects\\ForestEye\\Models\\threat.pkl"
 THRESHOLD = 0.6
 # =========================================
 
