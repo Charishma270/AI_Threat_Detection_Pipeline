@@ -109,15 +109,26 @@ AI_Threat_Detection_Pipeline/
 
 ---
 
-## ⚠️ Note
+## Run locally
 
-Model files are not included due to size limitations.
+Use Python 3.10 or newer. From the repository folder, install dependencies and start the Streamlit app:
 
-To run locally, place the following inside a `models/` folder:
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+streamlit run app/main_app.py
+```
 
-* yolov8n.pt
-* yolov8n-pose.pt
-* threat_model.pkl
+The app accepts a camera snapshot from the browser or up to three uploaded images. Live video is not supported by this interface.
+
+The YOLO weights are fetched by Ultralytics when first needed, or can be placed in `models/` as `yolov8n.pt` and `yolov8n-pose.pt`. The trained classifier is not included in this repository. Ask Charishma for the notebook's trained artifact, `xgb_threat_model.pkl`, and place it in `models/xgb_threat_model.pkl`. The app loads this artifact with `joblib.load`.
+
+Threat alerts require an external endpoint. Set `ALERT_ENDPOINT` to its URL before starting Streamlit; the repository does not include an alert server. Without this setting, threat results are still shown, with alert status reported as unconfigured.
+
+### Deploy on Render
+
+The root `render.yaml` defines a Python web service, installs `requirements.txt`, and starts Streamlit on Render's `$PORT`. The trained classifier is included at `models/xgb_threat_model.pkl`; downloaded YOLO weights are fetched by Ultralytics when the first image is analyzed. Set `ALERT_ENDPOINT` in the Render environment if you want alerts delivered to an external service. The first analysis can take longer while YOLO weights are downloaded.
 
 ---
 

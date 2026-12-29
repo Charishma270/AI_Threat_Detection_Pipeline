@@ -1,8 +1,9 @@
 import datetime
+import os
 
 import requests
 
-SERVER_URL = "http://localhost:5000/alert"
+SERVER_URL = os.getenv("ALERT_ENDPOINT", "").strip()
 
 
 def calculate_severity(threat_votes):
@@ -16,6 +17,9 @@ def calculate_severity(threat_votes):
 
 
 def send_alert(threat_votes, source="AI Threat Detection"):
+    if not SERVER_URL:
+        return False, "Threat detected, but no alert endpoint is configured. Set ALERT_ENDPOINT to a reachable service URL."
+
     payload = {
         "timestamp": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "threat_votes": threat_votes,

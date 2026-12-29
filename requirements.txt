@@ -1,0 +1,8 @@
+streamlit==1.69.0
+opencv-python-headless==5.1.0.0
+numpy==2.6.0
+ultralytics==8.4.265
+scikit-learn==1.10.0
+xgboost==3.5.0
+joblib==1.6.0
+requests==2.34.2

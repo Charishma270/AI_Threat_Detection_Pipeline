@@ -1,21 +1,34 @@
 import cv2
 import numpy as np
-import pickle
+import joblib
+from pathlib import Path
 from ultralytics import YOLO
 
 # ================= CONFIG =================
-DET_MODEL_PATH = "C:\\Users\\chari\\OneDrive\\Projects\\ForestEye\\Models\\yolov8n.pt"
-POSE_MODEL_PATH = "C:\\Users\\chari\\OneDrive\\Projects\\ForestEye\\Models\\yolov8n-pose.pt"
-CLASSIFIER_PATH = "C:\\Users\\chari\\OneDrive\\Projects\\ForestEye\\Models\\threat.pkl"
+MODEL_DIR = Path(__file__).resolve().parent.parent / "models"
+DET_MODEL_PATH = MODEL_DIR / "yolov8n.pt"
+POSE_MODEL_PATH = MODEL_DIR / "yolov8n-pose.pt"
+CLASSIFIER_PATH = MODEL_DIR / "xgb_threat_model.pkl"
 THRESHOLD = 0.6
 # =========================================
 
-# ================= LOAD MODELS =================
-det_model = YOLO(DET_MODEL_PATH)
-pose_model = YOLO(POSE_MODEL_PATH)
+det_model = None
+pose_model = None
+classifier = None
 
-with open(CLASSIFIER_PATH, "rb") as f:
-    classifier = pickle.load(f)
+
+def load_models():
+    """Load model weights on the first inference request, not during web startup."""
+    global det_model, pose_model, classifier
+
+    if classifier is None:
+        if not CLASSIFIER_PATH.is_file():
+            raise FileNotFoundError(f"Trained threat classifier not found: {CLASSIFIER_PATH}")
+        classifier = joblib.load(CLASSIFIER_PATH)
+    if det_model is None:
+        det_model = YOLO(str(DET_MODEL_PATH) if DET_MODEL_PATH.exists() else "yolov8n.pt")
+    if pose_model is None:
+        pose_model = YOLO(str(POSE_MODEL_PATH) if POSE_MODEL_PATH.exists() else "yolov8n-pose.pt")
 
 # ================= HELPERS =================
 def compute_angle(a, b, c):
@@ -41,6 +54,7 @@ def normalize_skeleton(joints):
 
 
 def process_frame(frame):
+    load_models()
 
     result = "No Person"
     probability = 0.0

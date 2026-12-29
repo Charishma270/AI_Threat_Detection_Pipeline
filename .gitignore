@@ -1,4 +1,5 @@
 __pycache__/
 *.pyc
-models/
+models/*
+!models/xgb_threat_model.pkl
 .env

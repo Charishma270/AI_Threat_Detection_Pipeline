@@ -1,14 +1,11 @@
-import time
-
 import cv2
+import numpy as np
 import streamlit as st
 
 from alert_service import send_alert
 from vision_pipeline import process_frame
 
 CAPTURE_COUNT = 3
-CAPTURE_INTERVAL_SECONDS = 1
-MAJORITY_THRESHOLD = 2
 
 
 st.set_page_config(
@@ -215,10 +212,10 @@ def render_header():
 def render_overview():
     cards = st.columns(4)
     card_data = [
-        ("Capture Window", str(CAPTURE_COUNT), "Frames collected before the final decision is made."),
-        ("Capture Interval", f"{CAPTURE_INTERVAL_SECONDS}s", "Small pause between frames to sample movement."),
-        ("Decision Rule", "Majority Vote", "Threat is raised when at least two frames are flagged."),
-        ("Alert Target", "Local Endpoint", "Escalates to the configured alert service when threat wins."),
+        ("Image Limit", str(CAPTURE_COUNT), "Analyze up to three snapshots or uploaded images per run."),
+        ("Input", "Browser", "Use your browser camera or upload image files."),
+        ("Decision Rule", "Majority Vote", "Threat is raised when most submitted images are flagged."),
+        ("Alert Target", "Configured URL", "Escalates when ALERT_ENDPOINT points to an alert service."),
     ]
 
     for column, (label, value, caption) in zip(cards, card_data):
@@ -293,36 +290,15 @@ def render_frame_result(column, index, frame, result, probability):
         st.progress(probability)
 
 
-def run_detection_cycle():
+def run_detection_cycle(frames):
     status_box = st.empty()
     progress_bar = st.progress(0.0)
-    capture_columns = st.columns(CAPTURE_COUNT)
-
-    render_status(status_box, "Connecting to camera and preparing capture window.")
-    cap = cv2.VideoCapture(0)
-
-    if not cap.isOpened():
-        progress_bar.empty()
-        render_status(status_box, "Camera not accessible. Check permissions or device availability.", "threat")
-        return
-
-    frames = []
-
-    for index in range(CAPTURE_COUNT):
-        render_status(status_box, f"Capturing frame {index + 1} of {CAPTURE_COUNT}.")
-        ret, frame = cap.read()
-        if ret:
-            frames.append(frame)
-        progress_bar.progress((index + 1) / (CAPTURE_COUNT * 2))
-        time.sleep(CAPTURE_INTERVAL_SECONDS)
-
-    cap.release()
-
     if not frames:
         progress_bar.empty()
-        render_status(status_box, "No frames were captured from the webcam feed.", "threat")
+        render_status(status_box, "Take a camera snapshot or upload at least one image to begin.")
         return
 
+    capture_columns = st.columns(len(frames))
     results = []
     threat_votes = 0
 
@@ -342,21 +318,17 @@ def run_detection_cycle():
             }
         )
         render_frame_result(capture_columns[index], index + 1, frame, result, probability)
-        progress_bar.progress((CAPTURE_COUNT + index + 1) / (CAPTURE_COUNT * 2))
-
-    for index in range(len(results), CAPTURE_COUNT):
-        with capture_columns[index]:
-            st.info("Frame unavailable for this capture slot.")
+        progress_bar.progress((index + 1) / len(frames))
 
     safe_votes = len(results) - threat_votes
-    threat_detected = threat_votes >= MAJORITY_THRESHOLD
+    threat_detected = threat_votes >= (len(results) // 2 + 1)
 
     if threat_detected:
         alert_success, alert_message = send_alert(threat_votes)
         render_status(status_box, "Final result: THREAT DETECTED", "threat")
     else:
         alert_success = True
-        alert_message = "No external alert sent because the run was classified as safe."
+        alert_message = "No alert sent because the run was classified as safe."
         render_status(status_box, "Final result: SAFE", "safe")
 
     progress_bar.progress(1.0)
@@ -394,15 +366,28 @@ st.write("")
 render_overview()
 st.write("")
 
-button_columns = st.columns([1, 1.6, 1])
-with button_columns[1]:
-    start_detection = st.button("Start Detection", type="primary", use_container_width=True)
-
-st.caption("The pipeline still captures three frames, classifies each one, and makes a majority-vote decision.")
+st.subheader("Provide images")
+camera_image = st.camera_input("Take a camera snapshot")
+uploaded_images = st.file_uploader(
+    "Or upload up to three images",
+    type=["jpg", "jpeg", "png", "bmp", "webp"],
+    accept_multiple_files=True,
+)
+st.caption("The browser supplies camera snapshots and image files. Live video requires a separate WebRTC setup.")
+start_detection = st.button("Analyze Images", type="primary", use_container_width=True)
 st.divider()
 
 if start_detection:
-    run_detection_cycle()
+    frames = []
+    if camera_image is not None:
+        image = cv2.imdecode(np.frombuffer(camera_image.getvalue(), dtype=np.uint8), cv2.IMREAD_COLOR)
+        if image is not None:
+            frames.append(image)
+    for uploaded_image in uploaded_images[:CAPTURE_COUNT - len(frames)]:
+        image = cv2.imdecode(np.frombuffer(uploaded_image.getvalue(), dtype=np.uint8), cv2.IMREAD_COLOR)
+        if image is not None:
+            frames.append(image)
+    run_detection_cycle(frames)
 elif st.session_state["last_run"]:
     last_run = st.session_state["last_run"]
     tone = "threat" if last_run["final_label"] == "THREAT" else "safe"
