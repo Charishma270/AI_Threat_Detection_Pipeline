@@ -100,6 +100,11 @@ AI_Threat_Detection_Pipeline/
 ├── data/
 │   └── sample_dataset.csv
 │
+├── models/
+│   └── xgb_threat_model.pkl
+├── requirements.txt
+├── render.yaml
+│
 ├── notebooks/
 │   └── training_pipeline.ipynb
 │
@@ -110,6 +115,8 @@ AI_Threat_Detection_Pipeline/
 ---
 
 ## Run locally
+
+Live deployment: [https://ai-threat-detection-pipeline.onrender.com/](https://ai-threat-detection-pipeline.onrender.com/)
 
 Use Python 3.10 or newer. From the repository folder, install dependencies and start the Streamlit app:
 
@@ -122,7 +129,7 @@ streamlit run app/main_app.py
 
 The app accepts a camera snapshot from the browser or up to three uploaded images. Live video is not supported by this interface.
 
-The YOLO weights are fetched by Ultralytics when first needed, or can be placed in `models/` as `yolov8n.pt` and `yolov8n-pose.pt`. The trained classifier is not included in this repository. Ask Charishma for the notebook's trained artifact, `xgb_threat_model.pkl`, and place it in `models/xgb_threat_model.pkl`. The app loads this artifact with `joblib.load`.
+The YOLO weights are fetched by Ultralytics when first needed, or can be placed in `models/` as `yolov8n.pt` and `yolov8n-pose.pt`. The trained classifier is included at `models/xgb_threat_model.pkl` and is loaded with `joblib.load`.
 
 Threat alerts require an external endpoint. Set `ALERT_ENDPOINT` to its URL before starting Streamlit; the repository does not include an alert server. Without this setting, threat results are still shown, with alert status reported as unconfigured.
 
@@ -174,14 +181,3 @@ B.Tech CSE (Cybersecurity + IoT + Blockchain)
 AI & Edge Intelligence Enthusiast
 
 ---
-
-## 💥 Final Note
-
-This project focuses on **practical AI system design**, combining:
-
-* Computer vision
-* Feature engineering
-* Custom ML modeling
-* Real-time decision systems
-
-👉 Built not just as a model — but as a **deployable intelligent system**
